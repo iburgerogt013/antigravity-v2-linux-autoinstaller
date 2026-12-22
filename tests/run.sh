@@ -107,7 +107,7 @@ check "odd PNG size falls back to 512" "512" "$(python3 -I "$ROOT/tests/make-fak
 section "Arguments"
 run() { (cd "$TMP" && NO_COLOR=1 bash "$SCRIPT" "$@"); }
 if run --help | grep -q "auto-update on|off"; then pass "--help"; else fail "--help"; fi
-check "--version" "antigravity-installer 1.0.0" "$(run --version)"
+check "--version" "antigravity-installer 1.1.0" "$(run --version)"
 if run frobnicate 2>/dev/null; then fail "rejects unknown arguments"; else pass "rejects unknown arguments"; fi
 if run install desktop update 2>/dev/null; then fail "rejects two commands"; else pass "rejects two commands"; fi
 
@@ -181,10 +181,42 @@ check "updated app runs" "fake antigravity 1.1.0" "$("$L/bin/antigravity")"
 [[ ! -e $L/opt/antigravity/user-file ]] && pass "old files replaced, not merged" || fail "old files replaced, not merged"
 [[ ! -e $L/opt/.antigravity.old && ! -e $L/opt/.antigravity.new ]] && pass "no leftovers after swap" || fail "no leftovers after swap"
 
+section "Renamed program (Antigravity 2.42.0 and later)"
+A="$L/share/applications"
+DESK=$(desk_url 1.2.0-13)
+out=$(agi update 2>&1)
+check "update across the rename exits 0" "0" "$?"
+check "command points to antigravity-app" "$L/opt/antigravity/antigravity-app" "$(readlink "$L/bin/antigravity")"
+check "renamed app runs" "fake antigravity 1.2.0" "$("$L/bin/antigravity")"
+grep -q "^Exec=\"$L/opt/antigravity/antigravity-app\" %U$" "$A/antigravity-app.desktop" \
+  && pass "launcher uses the app's desktopName" || fail "launcher uses the app's desktopName"
+[[ ! -e $A/antigravity.desktop ]] && pass "old launcher removed" || fail "old launcher removed"
+[[ -f $A/antigravity-ide.desktop ]] && pass "IDE launcher untouched" || fail "IDE launcher untouched"
+if command -v xdg-mime >/dev/null; then
+  grep -q 'x-scheme-handler/antigravity=antigravity-app.desktop' "$FAKE_HOME/.config/mimeapps.list" \
+    && pass "sign-in links follow the rename" || fail "sign-in links follow the rename"
+fi
+out=$(agi install desktop --user 2>&1)
+grep -q "already installed and up to date" <<<"$out" && pass "no needless reinstall" || fail "no needless reinstall" "$out"
+
+DESK=$(desk_url 1.3.0-14)
+agi update >/dev/null 2>&1
+check "unknown antigravity* name is found" "fake antigravity 1.3.0" "$("$L/bin/antigravity")"
+[[ -f $A/antigravity.desktop && ! -e $A/../evil.desktop ]] && pass "unsafe desktopName ignored" || fail "unsafe desktopName ignored"
+
+DESK=$(desk_url 1.4.0-15)
+out=$(agi update 2>&1)
+[[ $? -ne 0 ]] && grep -q "no Antigravity program found" <<<"$out" && pass "unrecognized layout is refused" || fail "unrecognized layout is refused" "$out"
+check "refused update keeps the working app" "fake antigravity 1.3.0" "$("$L/bin/antigravity")"
+[[ ! -e $L/opt/.antigravity.new ]] && pass "staging removed after refusal" || fail "staging removed after refusal"
+DESK=$(desk_url 1.2.0-13)
+agi update >/dev/null 2>&1
+
+section "Failure and removal"
 DESK=$(desk_url 9.9.9-99) # does not exist
 out=$(agi update desktop 2>&1)
 [[ $? -ne 0 ]] && pass "failed download exits non-zero" || fail "failed download exits non-zero"
-check "failed update keeps the working app" "fake antigravity 1.1.0" "$("$L/bin/antigravity")"
+check "failed update keeps the working app" "fake antigravity 1.2.0" "$("$L/bin/antigravity")"
 
 mkdir -p "$FAKE_HOME/.config/Antigravity"
 out=$(agi uninstall 2>&1)

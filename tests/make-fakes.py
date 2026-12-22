@@ -45,13 +45,16 @@ def add(tar: tarfile.TarFile, name: str, data: bytes, mode: int = 0o644) -> None
     tar.addfile(info, io.BytesIO(data))
 
 
-def desktop_archive(path: Path, version: str) -> None:
+def desktop_archive(path: Path, version: str, exe: str = "antigravity", desktop_name: str = "") -> None:
     top = "Antigravity-x64"
+    package = {"name": "antigravity", "version": version}
+    if desktop_name:
+        package["desktopName"] = desktop_name
     with tarfile.open(path, "w:gz") as t:
-        add(t, f"{top}/antigravity", f"#!/bin/sh\necho 'fake antigravity {version}'\n".encode(), 0o755)
+        add(t, f"{top}/{exe}", f"#!/bin/sh\necho 'fake antigravity {version}'\n".encode(), 0o755)
         add(t, f"{top}/chrome-sandbox", b"\x7fELF", 0o755)
         add(t, f"{top}/resources/app.asar", asar({
-            "package.json": json.dumps({"name": "antigravity", "version": version}).encode(),
+            "package.json": json.dumps(package, indent=2).encode(),
             "icon.png": png(256),
         }))
 
@@ -70,10 +73,16 @@ def main() -> None:
         Path(sys.argv[2]).write_bytes(png(int(sys.argv[3])))
     elif sys.argv[1] == "archives":
         serve = Path(sys.argv[2])
-        for version in ("1.0.0-11", "1.1.0-12"):
+        for version, exe, desktop_name in (
+            ("1.0.0-11", "antigravity", ""),
+            ("1.1.0-12", "antigravity", ""),
+            ("1.2.0-13", "antigravity-app", "antigravity-app.desktop"),  # layout of 2.42.0
+            ("1.3.0-14", "antigravity-next", "../evil.desktop"),
+            ("1.4.0-15", "something-else", ""),
+        ):
             d = serve / version / "linux-x64"
             d.mkdir(parents=True, exist_ok=True)
-            desktop_archive(d / "Antigravity.tar.gz", version.split("-")[0])
+            desktop_archive(d / "Antigravity.tar.gz", version.split("-")[0], exe, desktop_name)
         d = serve / "2.0.0-22" / "linux-x64"
         d.mkdir(parents=True, exist_ok=True)
         ide_archive(d / "Antigravity IDE.tar.gz", "2.0.0")
