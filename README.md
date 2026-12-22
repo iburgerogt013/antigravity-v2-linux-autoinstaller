@@ -136,7 +136,7 @@ Your settings and sign-in live in your home folder (`~/.config/Antigravity`, `~/
 
 **Sign-in in the browser doesn't come back to the app.** Run `xdg-mime query default x-scheme-handler/antigravity`. It should print `antigravity-app.desktop` (`antigravity.desktop` for older versions). Reinstall with `antigravity-installer install -f` to register it again.
 
-**"could not find the Antigravity archive".** Google changed its download page. Please [open an issue](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues). The repository also checks the live page every day, so this is usually spotted quickly. Until it's fixed, copy the `.tar.gz` link from the download page and run:
+**"could not find the Antigravity archive".** Google changed its download page. Please [open an issue](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues). The repository also checks the live page every week. Until it's fixed, copy the `.tar.gz` link from the download page and run:
 
 ```bash
 AGI_DESKTOP_URL='<link>' antigravity-installer install
@@ -157,7 +157,7 @@ bash tests/run.sh        # offline test suite: fake archives, throwaway $HOME, n
 shellcheck install.sh
 ```
 
-CI runs ShellCheck and the tests on every push, plus a daily check that Google's live download page still resolves, on x86_64 and arm64.
+CI runs ShellCheck and the tests on every push, plus a weekly check that Google's live download page still resolves, on x86_64 and arm64.
 
 ## 📜 License
 
