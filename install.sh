@@ -128,15 +128,15 @@ product_exe_names() {
 # If no known name matches, accepts a single top-level antigravity* executable,
 # so another rename does not break the installer.
 find_exe() {
-  local product=$1 dir=$2 name f found=()
+  local product=$1 dir=$2 name f matches=()
   for name in $(product_exe_names "$product"); do
     if [[ -f $dir/$name && -x $dir/$name ]]; then printf '%s\n' "$name"; return 0; fi
   done
   for f in "$dir"/[Aa]ntigravity*; do
-    if [[ -f $f && -x $f && $f != *.so && $f != *.so.* ]]; then found+=("${f##*/}"); fi
+    if [[ -f $f && -x $f && $f != *.so && $f != *.so.* ]]; then matches+=("${f##*/}"); fi
   done
-  [[ ${#found[@]} -eq 1 && ${found[0]} =~ ^[A-Za-z0-9._-]+$ ]] || return 1
-  printf '%s\n' "${found[0]}"
+  [[ ${#matches[@]} -eq 1 && ${matches[0]} =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+  printf '%s\n' "${matches[0]}"
 }
 # Same, but always prints a name, for apps that may not be installed.
 product_exe() {

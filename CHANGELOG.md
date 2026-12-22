@@ -7,6 +7,7 @@ First release of this fork of [PierreBultez/antigravity-v2-linux-autoinstaller](
 - Fixed "antigravity not found in the archive": Google renamed the program to `antigravity-app` (seen in 2.42.0). Both names work, and so does a single other `antigravity*` program.
 - The launcher now uses the desktop file name the app declares (`antigravity-app.desktop`), so sign-in links and the taskbar icon match.
 - An update removes launchers left under an old name.
+- The tests no longer touch a real system install on the same machine.
 - The live check now runs weekly and uses the installer's own detection.
 
 ## 1.0.0 (2026-11-26)
