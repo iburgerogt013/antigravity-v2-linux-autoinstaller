@@ -122,6 +122,8 @@ python3 -I "$ROOT/tests/make-fakes.py" archives "$SRV" "$TMP/build"
 desk_url() { printf 'file://%s/%s/linux-x64/Antigravity.tar.gz' "$SRV" "$1"; }
 ide_url() { printf 'file://%s/%s/linux-x64/Antigravity%%20IDE.tar.gz' "$SRV" "$1"; }
 
+# Always pass --user to commands that change something: without it, a real system
+# install on this machine would be picked up instead of the fake one.
 agi() {
   env -i PATH="$FAKE_HOME/.local/bin:/usr/bin:/bin" HOME="$FAKE_HOME" USER="${USER:-tester}" \
     XDG_DATA_HOME="$FAKE_HOME/.local/share" XDG_CONFIG_HOME="$FAKE_HOME/.config" \
@@ -174,7 +176,7 @@ grep -q "Antigravity *1.0.0" <<<"$out" && pass "status lists the desktop app" ||
 
 touch "$L/opt/antigravity/user-file"
 DESK=$(desk_url 1.1.0-12)
-out=$(agi update 2>&1)
+out=$(agi update --user 2>&1)
 check "update exits 0" "0" "$?"
 grep -q "Updating Antigravity 1.0.0 → 1.1.0" <<<"$out" && pass "update detects the new version" || fail "update detects the new version" "$out"
 check "updated app runs" "fake antigravity 1.1.0" "$("$L/bin/antigravity")"
@@ -184,7 +186,7 @@ check "updated app runs" "fake antigravity 1.1.0" "$("$L/bin/antigravity")"
 section "Renamed program (Antigravity 2.42.0 and later)"
 A="$L/share/applications"
 DESK=$(desk_url 1.2.0-13)
-out=$(agi update 2>&1)
+out=$(agi update --user 2>&1)
 check "update across the rename exits 0" "0" "$?"
 check "command points to antigravity-app" "$L/opt/antigravity/antigravity-app" "$(readlink "$L/bin/antigravity")"
 check "renamed app runs" "fake antigravity 1.2.0" "$("$L/bin/antigravity")"
@@ -200,26 +202,26 @@ out=$(agi install desktop --user 2>&1)
 grep -q "already installed and up to date" <<<"$out" && pass "no needless reinstall" || fail "no needless reinstall" "$out"
 
 DESK=$(desk_url 1.3.0-14)
-agi update >/dev/null 2>&1
+agi update --user >/dev/null 2>&1
 check "unknown antigravity* name is found" "fake antigravity 1.3.0" "$("$L/bin/antigravity")"
 [[ -f $A/antigravity.desktop && ! -e $A/../evil.desktop ]] && pass "unsafe desktopName ignored" || fail "unsafe desktopName ignored"
 
 DESK=$(desk_url 1.4.0-15)
-out=$(agi update 2>&1)
+out=$(agi update --user 2>&1)
 [[ $? -ne 0 ]] && grep -q "no Antigravity program found" <<<"$out" && pass "unrecognized layout is refused" || fail "unrecognized layout is refused" "$out"
 check "refused update keeps the working app" "fake antigravity 1.3.0" "$("$L/bin/antigravity")"
 [[ ! -e $L/opt/.antigravity.new ]] && pass "staging removed after refusal" || fail "staging removed after refusal"
 DESK=$(desk_url 1.2.0-13)
-agi update >/dev/null 2>&1
+agi update --user >/dev/null 2>&1
 
 section "Failure and removal"
 DESK=$(desk_url 9.9.9-99) # does not exist
-out=$(agi update desktop 2>&1)
+out=$(agi update desktop --user 2>&1)
 [[ $? -ne 0 ]] && pass "failed download exits non-zero" || fail "failed download exits non-zero"
 check "failed update keeps the working app" "fake antigravity 1.2.0" "$("$L/bin/antigravity")"
 
 mkdir -p "$FAKE_HOME/.config/Antigravity"
-out=$(agi uninstall 2>&1)
+out=$(agi uninstall --user 2>&1)
 check "uninstall exits 0" "0" "$?"
 left=$(cd "$L" && find . -path ./state -prune -o -name '*antigravity*' -print 2>/dev/null)
 check "uninstall removes everything" "" "$left"
@@ -228,7 +230,7 @@ check "uninstall removes everything" "" "$left"
 
 DESK=$(desk_url 1.1.0-12)
 agi install --user >/dev/null 2>&1
-agi uninstall --purge --yes >/dev/null 2>&1
+agi uninstall --user --purge --yes >/dev/null 2>&1
 [[ ! -d $FAKE_HOME/.config/Antigravity ]] && pass "--purge deletes user settings" || fail "--purge deletes user settings"
 
 # ---------------------------------------------------------------------------
