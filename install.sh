@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # antigravity-installer: install and keep Google Antigravity up to date on Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh | bash
 #
 # Unofficial project, not affiliated with Google. It only downloads the official
 # Linux archives listed on https://antigravity.google/download and wires them
 # into the desktop (launcher, icon, sign-in links, sandbox, updates).
 #
 # SPDX-License-Identifier: MIT
-# https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller
+# https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller
+# Based on https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller by Pierre Bultez.
 
 set -Eeuo pipefail
 
-readonly AGI_VERSION="1.0.0"
+readonly AGI_VERSION="1.1.0"
 readonly AGI_CMD="antigravity-installer"
-readonly AGI_REPO="PierreBultez/antigravity-v2-linux-autoinstaller"
+readonly AGI_REPO="iburgerogt013/antigravity-v2-linux-autoinstaller"
 
 AGI_SELF_URL="${AGI_SELF_URL:-https://raw.githubusercontent.com/${AGI_REPO}/main/install.sh}"
 AGI_DOWNLOAD_PAGE="${AGI_DOWNLOAD_PAGE:-https://antigravity.google/download}"
@@ -115,20 +116,43 @@ product_id() {
     ide) echo "antigravity-ide" ;;
   esac
 }
-# Electron binary, relative to the install directory.
-product_exe() {
+# Known names of the Electron binary, newest first. Google renamed the desktop
+# one from "antigravity" to "antigravity-app" (seen in 2.42.0).
+product_exe_names() {
   case $1 in
-    desktop) echo "antigravity" ;;
+    desktop) echo "antigravity-app antigravity" ;;
     ide) echo "antigravity-ide" ;;
   esac
+}
+# Finds the Electron binary in an unpacked app directory and prints its name.
+# If no known name matches, accepts a single top-level antigravity* executable,
+# so another rename does not break the installer.
+find_exe() {
+  local product=$1 dir=$2 name f found=()
+  for name in $(product_exe_names "$product"); do
+    if [[ -f $dir/$name && -x $dir/$name ]]; then printf '%s\n' "$name"; return 0; fi
+  done
+  for f in "$dir"/[Aa]ntigravity*; do
+    if [[ -f $f && -x $f && $f != *.so && $f != *.so.* ]]; then found+=("${f##*/}"); fi
+  done
+  [[ ${#found[@]} -eq 1 && ${found[0]} =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+  printf '%s\n' "${found[0]}"
+}
+# Same, but always prints a name, for apps that may not be installed.
+product_exe() {
+  local names
+  find_exe "$1" "$2" && return 0
+  names=$(product_exe_names "$1")
+  printf '%s\n' "${names%% *}"
 }
 # What goes on the PATH. The IDE ships a VS Code style CLI wrapper in bin/,
 # which detaches from the terminal and supports `antigravity-ide .`.
 product_cli() {
-  case $1 in
-    desktop) echo "antigravity" ;;
-    ide) echo "bin/antigravity-ide" ;;
-  esac
+  if [[ $1 == ide && -x $2/bin/antigravity-ide ]]; then
+    echo "bin/antigravity-ide"
+  else
+    product_exe "$1" "$2"
+  fi
 }
 # URL scheme the app uses to come back from a browser sign-in.
 product_scheme() {
@@ -455,7 +479,7 @@ EOF
 configure_sandbox() {
   local product=$1 dest=$2
   local exe helper="$dest/chrome-sandbox"
-  exe="$dest/$(product_exe "$product")"
+  exe="$dest/$(product_exe "$product" "$dest")"
   if needs_apparmor_profile; then
     install_apparmor_profile "$product" "$exe"
   elif [[ $AGI_SKIP_SANDBOX != 1 && $(sysctl_value unprivileged_userns_clone) == 0 && -f $helper ]]; then
@@ -474,15 +498,34 @@ configure_sandbox() {
 # Desktop integration
 # ---------------------------------------------------------------------------
 
+# Base name of the main desktop file. Electron registers sign-in links, and
+# Wayland matches windows to launchers, by the "desktopName" in the app's
+# package.json, so the launcher must carry that name.
+desktop_file_base() {
+  local product=$1 dest=$2 pkg name=""
+  if [[ $product == desktop ]]; then
+    pkg="$(workdir)/desktop-name.json"
+    if asar_extract "$dest/resources/app.asar" package.json "$pkg" 2>/dev/null; then
+      name=$(sed -nE 's/.*"desktopName"[[:space:]]*:[[:space:]]*"([^"]+)\.desktop".*/\1/p' "$pkg" | head -n 1)
+    elif [[ $(product_exe "$product" "$dest") == antigravity-app ]]; then
+      name=antigravity-app # no python3 to read the package
+    fi
+  fi
+  # The name comes from the archive: only accept our own namespace.
+  [[ $name =~ ^antigravity(-[A-Za-z0-9]+)*$ && $name != antigravity-ide* ]] || name=$(product_id "$product")
+  printf '%s\n' "$name"
+}
+
 write_desktop_entries() {
-  local product=$1 dest=$2 id exe scheme out
+  local product=$1 dest=$2 id exe scheme out base
   id=$(product_id "$product")
-  exe="$dest/$(product_exe "$product")"
+  base=$(desktop_file_base "$product" "$dest")
+  exe="$dest/$(product_exe "$product" "$dest")"
   scheme=$(product_scheme "$product")
   out=$(workdir)
   case $product in
     desktop)
-      cat >"$out/$id.desktop" <<EOF
+      cat >"$out/$base.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Antigravity
@@ -497,7 +540,7 @@ Categories=Development;
 Keywords=antigravity;google;agent;ai;gemini;
 MimeType=x-scheme-handler/$scheme;
 EOF
-      printf '%s\n' "$id.desktop"
+      printf '%s\n' "$base.desktop"
       ;;
     ide)
       cat >"$out/$id.desktop" <<EOF
@@ -626,12 +669,12 @@ install_product() {
 
   local current
   current=$(installed_version "$product")
-  if [[ $OPT_FORCE -eq 0 && -n $current && $current == "$version" && -x $dest/$(product_exe "$product") ]]; then
+  if [[ $OPT_FORCE -eq 0 && -n $current && $current == "$version" && -x $dest/$(product_exe "$product" "$dest") ]]; then
     ok "$label $version is already installed and up to date"
     return 0
   fi
 
-  if app_running "$dest/$(product_exe "$product")"; then
+  if app_running "$dest/$(product_exe "$product" "$dest")"; then
     warn "$label is running. Replacing its files now would make it crash."
     if [[ $OPT_FORCE -eq 0 ]] && ! { interactive && ask "Close it yourself first, then continue?" n; }; then
       warn "skipped $label: close it and run '$AGI_CMD update' again."
@@ -656,9 +699,12 @@ install_product() {
   priv rm -rf -- "$staging" "$OPT_DIR/.$id.old"
   priv mkdir -p -- "$staging"
   priv tar -xzf "$archive" -C "$staging" --no-same-owner
-  [[ -x $staging/$top/$(product_exe "$product") ]] \
-    || { priv rm -rf -- "$staging"; die "$(product_exe "$product") not found in the archive (layout changed?)"; }
   priv chmod -R u+rwX,go+rX,go-w -- "$staging/$top"
+  if ! find_exe "$product" "$staging/$top" >/dev/null; then
+    priv rm -rf -- "$staging"
+    die "no $label program found in the archive (Google may have changed its layout).
+       Please open an issue: https://github.com/${AGI_REPO}/issues"
+  fi
 
   if [[ $version == unknown && $product == desktop ]]; then
     local pkg
@@ -682,7 +728,7 @@ install_product() {
   local files=()
   # Command on the PATH.
   priv mkdir -p -- "$BIN_DIR"
-  priv ln -sfn -- "$dest/$(product_cli "$product")" "$BIN_DIR/$id"
+  priv ln -sfn -- "$dest/$(product_cli "$product" "$dest")" "$BIN_DIR/$id"
   files+=("$BIN_DIR/$id")
 
   # Icon.
@@ -724,11 +770,28 @@ install_product() {
     files+=("$(apparmor_profile_path "$product")")
   fi
 
+  remove_stale_files "$product" "${files[@]}"
   write_manifest "$product" "$version" "$url" "$dest" "${files[@]}"
   ok "$label $version installed. Start it from your app menu or with: $id"
   if [[ $MODE == user ]] && ! path_has "$BIN_DIR"; then
     note "$BIN_DIR is not on your PATH yet; log out and back in, or add it to your shell profile."
   fi
+}
+
+# Removes launchers and icons an earlier version installed under another name.
+remove_stale_files() {
+  local product=$1 f kept stale
+  shift
+  [[ -f $STATE_DIR/$product.manifest ]] || return 0
+  while IFS= read -r f; do
+    case $f in "$APPS_DIR"/*.desktop | "$ICONS_DIR"/*.png) ;; *) continue ;; esac
+    stale=1
+    for kept in "$@"; do
+      if [[ $kept == "$f" ]]; then stale=0; break; fi
+    done
+    if [[ $stale -eq 1 ]]; then priv rm -f -- "$f"; fi
+  done < <(sed -n 's/^file=//p' "$STATE_DIR/$product.manifest")
+  refresh_desktop_caches
 }
 
 uninstall_product() {
@@ -738,7 +801,7 @@ uninstall_product() {
   [[ -f $manifest ]] || { note "$label is not installed ($MODE)"; return 0; }
   dest=$(manifest_get "$manifest" dir)
 
-  if app_running "$dest/$(product_exe "$product")" && [[ $OPT_FORCE -eq 0 ]]; then
+  if app_running "$dest/$(product_exe "$product" "$dest")" && [[ $OPT_FORCE -eq 0 ]]; then
     die "$label is running. Close it first (or use --force)."
   fi
 
@@ -1131,7 +1194,7 @@ cmd_fix_sandbox() {
   ensure_sudo
   for p in $(installed_products); do
     dest=$(manifest_get "$STATE_DIR/$p.manifest" dir)
-    install_apparmor_profile "$p" "$dest/$(product_exe "$p")"
+    install_apparmor_profile "$p" "$dest/$(product_exe "$p" "$dest")"
   done
 }
 

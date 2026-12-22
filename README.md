@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/actions/workflows/live-check.yml"><img alt="Google download page check" src="https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/actions/workflows/live-check.yml/badge.svg"></a>
+  <a href="https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/actions/workflows/live-check.yml"><img alt="Google download page check" src="https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/actions/workflows/live-check.yml/badge.svg"></a>
   <img alt="Latest Antigravity release" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fantigravity-hub-auto-updater-974169037036.us-central1.run.app%2Freleases&query=%24%5B0%5D.version&label=latest%20Antigravity&color=4285F4&cacheSeconds=21600">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green"></a>
   <br>
@@ -13,7 +13,7 @@
   <img alt="Linux x86_64 and arm64" src="https://img.shields.io/badge/Linux-x86__64%20%7C%20arm64-FCC624?logo=linux&logoColor=black">
   <img alt="systemd auto-updates" src="https://img.shields.io/badge/auto--update-systemd-30D475?logo=systemd&logoColor=white">
   <img alt="AppArmor sandbox" src="https://img.shields.io/badge/sandbox-AppArmor-E95420?logo=ubuntu&logoColor=white">
-  <a href="https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/PierreBultez/antigravity-v2-linux-autoinstaller?style=flat&logo=github"></a>
+  <a href="https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/iburgerogt013/antigravity-v2-linux-autoinstaller?style=flat&logo=github"></a>
 </p>
 
 Install **Google Antigravity 2.0** on Linux with one command (plus **Antigravity IDE** and the **Antigravity CLI** if you want them), then keep it up to date.
@@ -21,10 +21,12 @@ Install **Google Antigravity 2.0** on Linux with one command (plus **Antigravity
 Google only ships Antigravity 2.x for Linux as `.tar.gz` archives: no `.deb`, no APT repository, no launcher, no updates. This script fills that gap. It downloads the official archives from [antigravity.google/download](https://antigravity.google/download) and sets everything up so the app behaves like any other installed app.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh | bash
 ```
 
 > [!NOTE]
+> This is a fork of [PierreBultez/antigravity-v2-linux-autoinstaller](https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller) by Pierre Bultez, fixed for Antigravity 2.42.0 and later.
+>
 > Unofficial project, not affiliated with or endorsed by Google. Antigravity is a Google product under Google's terms. This repository contains no Google code or assets: the script only downloads Google's own archives.
 
 ## ✨ What it does
@@ -45,13 +47,13 @@ curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-a
 
 ```bash
 # Antigravity 2.0 desktop app, for all users (asks for sudo once)
-curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh | bash
 
 # Desktop app + IDE
-curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh | bash -s -- install all
+curl -fsSL https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh | bash -s -- install all
 
 # Only for you, in ~/.local, without sudo
-curl -fsSL https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh | bash -s -- --user
+curl -fsSL https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh | bash -s -- --user
 ```
 
 The first install also adds an `antigravity-installer` command:
@@ -74,7 +76,7 @@ Options: `--system` (default) / `--user`, `-y` (no questions), `-f` (reinstall, 
 > Prefer to read a script before piping it into bash? Good reflex:
 >
 > ```bash
-> curl -fsSLO https://raw.githubusercontent.com/PierreBultez/antigravity-v2-linux-autoinstaller/main/install.sh
+> curl -fsSLO https://raw.githubusercontent.com/iburgerogt013/antigravity-v2-linux-autoinstaller/main/install.sh
 > less install.sh
 > bash install.sh
 > ```
@@ -114,7 +116,7 @@ Any Linux distribution that meets the requirements above should work, because th
 | Alpine and other musl-based systems | | ❌ Not supported (Google's builds need glibc) |
 | WSL | | ⚠️ Untested. WSLg may run it, but installing on Windows is a better fit |
 
-Tried it on a system marked "Should work"? Please [tell us how it went](https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/issues), even when it just works, so the table can say ✅.
+Tried it on a system marked "Should work"? Please [tell us how it went](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues), even when it just works, so the table can say ✅.
 
 ## 📁 Where things go
 
@@ -132,9 +134,9 @@ Your settings and sign-in live in your home folder (`~/.config/Antigravity`, `~/
 
 **The app doesn't start, or complains about the sandbox.** Run `antigravity-installer fix-sandbox`. On Ubuntu 23.10+ the app needs the AppArmor profile, and `--user` installs only get it if you accepted the sudo prompt.
 
-**Sign-in in the browser doesn't come back to the app.** Run `xdg-mime query default x-scheme-handler/antigravity`. It should print `antigravity.desktop`. Reinstall with `antigravity-installer install -f` to register it again.
+**Sign-in in the browser doesn't come back to the app.** Run `xdg-mime query default x-scheme-handler/antigravity`. It should print `antigravity-app.desktop` (`antigravity.desktop` for older versions). Reinstall with `antigravity-installer install -f` to register it again.
 
-**"could not find the Antigravity archive".** Google changed its download page. Please [open an issue](https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/issues). The repository also checks the live page every day, so this is usually spotted quickly. Until it's fixed, copy the `.tar.gz` link from the download page and run:
+**"could not find the Antigravity archive".** Google changed its download page. Please [open an issue](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues). The repository also checks the live page every day, so this is usually spotted quickly. Until it's fixed, copy the `.tar.gz` link from the download page and run:
 
 ```bash
 AGI_DESKTOP_URL='<link>' antigravity-installer install
@@ -146,7 +148,7 @@ AGI_DESKTOP_URL='<link>' antigravity-installer install
 
 Contributions are welcome: bug reports, distribution test reports, fixes and ideas.
 
-- 🐛 **Something broke?** [Open an issue](https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/issues/new/choose) with your distribution and the output of `antigravity-installer status`.
+- 🐛 **Something broke?** [Open an issue](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues/new/choose) with your distribution and the output of `antigravity-installer status`.
 - 🧪 **Tested on a new distribution?** Tell us, and help turn a 🟢 into a ✅.
 - 🛠️ **Want to change the code?** Read [CONTRIBUTING.md](CONTRIBUTING.md). In short: one Bash file, an offline test suite, ShellCheck clean.
 

@@ -4,7 +4,7 @@ Thanks for helping! This project is small on purpose: one Bash script, `install.
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/PierreBultez/antigravity-v2-linux-autoinstaller/issues/new/choose) and include:
+[Open an issue](https://github.com/iburgerogt013/antigravity-v2-linux-autoinstaller/issues/new/choose) and include:
 
 - your distribution and version (`cat /etc/os-release`), and your desktop (GNOME, KDE…);
 - the output of `antigravity-installer status`;
