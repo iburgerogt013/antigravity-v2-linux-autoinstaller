@@ -21,9 +21,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Resolve the latest official archives
         run: bash install.sh check desktop ide
-      - name: Download and inspect the desktop archive
+      - name: Download the desktop archive and find the program in it
         run: |
           url=$(bash install.sh check desktop | sed 's/^[^:]*: //')
           curl -fsSL -o app.tar.gz "$url"
-          tar -tzf app.tar.gz | head -n 5
-          tar -tzf app.tar.gz | grep -qE '^[^/]+/antigravity$'
+          mkdir app
+          tar -xzf app.tar.gz -C app
+          AGI_SOURCED=1 bash -c 'source ./install.sh; find_exe desktop app/*/'
